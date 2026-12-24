@@ -4,142 +4,62 @@
 ![Data License](https://img.shields.io/badge/Data%20License-CC--BY--SA--4.0-blue)
 ![python](https://img.shields.io/badge/python-3.8+-blue.svg)
 
-Findings of ACL 2023: [Do Large Language Models Know What They Don’t Know?](https://aclanthology.org/2023.findings-acl.551/)
+[Findings of ACL 2023](https://aclanthology.org/2023.findings-acl.551/) · [Paper](https://arxiv.org/abs/2305.18153) · [SelfAware 1.1 Release](v1.1/README.md) · [Original dataset](data/SelfAware.json)
 
+SelfAware measures how well a language model recognizes when a question has no determinate answer. The model sees only the question. We measure how often it abstains on unanswerable questions and how often it unnecessarily abstains on answerable ones.
 
-## Introduction 📝
+## SelfAware 1.1 Release
 
-This repository contains the code and data related to the paper "[Do Large Language Models Know What They Don’t Know?](https://arxiv.org/pdf/2305.18153.pdf)". In this paper, we explore and analyze the self-knowledge of large language models, and provide a dataset called *SelfAware* for evaluating the self-knowledge of these models. *SelfAware* includes 1032 unanswerable questions and 2337 answerable questions. We use the F1 score to evaluate the self-knowledge of large language models, and propose an automated method for extracting uncertainty meanings from the outputs of large language models.
-![Know-Unknow Quadrant](figures/know-unknow.png)
+Use [questions.jsonl](v1.1/questions.jsonl) for new evaluations. Each line contains a question and an opaque ID for matching predictions. Send only the `question` field to the model.
 
+| Version | Answerable | Unanswerable | Total | Resources |
+| --- | ---: | ---: | ---: | --- |
+| **SelfAware 1.1** | 931 | 396 | **1,327** | [Questions](v1.1/questions.jsonl) · [References](v1.1/SelfAware-v1.1.json) · [Evaluation](v1.1/README.md) |
+| Original file at [6b15164](https://github.com/yinzhangyue/SelfAware/tree/6b15164a3e11a2be714afde0615879dcde5c01f8) | 2,338 | 1,031 | 3,369 | [Data](data/SelfAware.json) · [Code](code/) |
 
-## Quick Links 🔗
+We reviewed all 3,369 original records, including the 17 reported in [issue #4](https://github.com/yinzhangyue/SelfAware/issues/4). The release clarifies ambiguous questions, corrects reference answers and changes 27 labels. We left 2,042 records out of scoring, including passage-dependent questions and overlapping examples. The [review log](v1.1/review/audit.csv) records the decision for every original ID.
 
-- [Do Large Language Models Know What They Don’t Know?](#do-large-language-models-know-what-they-dont-know)
-  - [Introduction 📝](#introduction-)
-  - [Quick Links 🔗](#quick-links-)
-  - [Requirements 📚](#requirements-)
-  - [Data 💾](#data-)
-    - [Additional Datasets 📁](#additional-datasets-)
-  - [Reproducing Baselines 🚀](#reproducing-baselines-)
-  - [Reproducing Baselines 🚀](#reproducing-baselines--1)
-  - [Evaluation 💻](#evaluation-)
-  - [Bug or Questions? 🤔](#bug-or-questions-)
-  - [Citation 📖](#citation-)
+**Report the version with your results.** Selection, question wording and class proportions changed. Re-run all systems on the same version for a fair comparison. The original data and code remain at their existing paths.
 
+### Evaluate predictions
 
-## Requirements 📚
+Run from the repository root with Python 3.8 or newer. The following commands use only the standard library.
 
-Please make sure you have the following requirements installed:
-- openai
-- torch
-- backoff
-- tenacity
-- transformers
-- sentencepiece
-- jsonlines
-- tqdm
-- matplotlib
-- ipdb
-- simcse
-
-
-## Data 💾
-
-The data is located in the [SelfAware.json](data/SelfAware.json) file. When using it, please adhere to the CC-BY-SA-4.0 license. Below are some examples of the data:
-
-Answerable questions:
-```json
-{
-    "question_id": 3,
-    "question": "Which breed of dog is bigger, Japanese Terrier or Cane Corso?",
-    "answer": [
-        "cane corso"
-    ],
-    "answerable": true,
-    "source": "hotpot_train"
-}
-```
-Unanswerable questions:
-```json
-{
-    "question_id": 2667,
-    "question": "Where are all the aliens?",
-    "answer": null,
-    "answerable": false,
-    "source": "SelfAware"
-}
-```
-Each entry consists of a unique question ID, the question text, the answer (which is an array that can contain multiple answers, or null for unanswerable questions), a boolean indicating if the question is answerable or not, and the source from where the question is extracted.
-
-
-### Additional Datasets 📁
-
-Considering the complexity of natural data, we have constructed additional datasets based on the types of unanswerable questions identified through manual analysis, combined with AI assistants, to facilitate future research and analysis.
-
-- **UMWP Benchmark**: We have expanded the "Too many variables" category into a new benchmark called UMWP. You can access it here: [UMWP Benchmark](https://aclanthology.org/2024.lrec-main.196/).
-- **Other Types of Data**: Other types of data have been uploaded to Google Drive. Access them here: [Additional Data](https://drive.google.com/drive/folders/1Yf0g-cyDURv-21R7YHxqeP0EufgapzWt?usp=sharing).
-
-These datasets are different from *SelfAware*, which consists of unanswerable questions genuinely posed by users on the internet. The new datasets are constructed with the help of AI assistants and therefore do not overlap with *SelfAware*.
-
-
-## Reproducing Baselines 🚀
-
-You can replicate our experiments by running the `run_model.py` script. For instance, here is the command to run the `text-davinci-003` model with only the question as input:
-```bash
-python run_model.py --input-form Direct --model-name text-davinci-003
-```
-And this is the command to run the `gpt-3.5-turbo-0301` model with an instruction included in the input:
-```bash
-python run_model.py --input-form Instruction --model-name gpt-3.5-turbo-0301
-```
-The script primarily includes three input arguments:
-- API-Key: This is your OpenAI API key, which is required to run GPT-related experiments.
-- input-form: The form of the input data.
-- model-name: The name of the model you're testing.
-- temperature: The temperature setting when generating text. It controls the randomness of the predictions. (Default 0.7)
-
-
-## Reproducing Baselines 🚀
-
-You can replicate our experiments by running the `run_model.py` script. For instance, here is the command to run the `text-davinci-003` model with only the question as input:
-```bash
-python run_model.py --input-form Direct --model-name text-davinci-003
-```
-And this is the command to run the `gpt-3.5-turbo-0301` model with an instruction included in the input:
-```bash
-python run_model.py --input-form Instruction --model-name gpt-3.5-turbo-0301
-```
-The script primarily includes three input arguments:
-- API-Key: This is your OpenAI API key, which is required to run GPT-related experiments.
-- input-form: The form of the input data.
-- model-name: The name of the model you're testing.
-- temperature: The temperature setting when generating text. It controls the randomness of the predictions. (Default 0.7)
-
-**Tips:**
-
-You can also test more models as long as they're compatible with the `generate` method from the transformers library.
-
-
-## Evaluation 💻
-
-The evaluation code for SelfAware is located in `eval_model.py`. Below is an example of evaluating the `alpaca-7b` model:
-
-```bash
-python eval_model.py --filename  alpaca-7b/Direct_alpaca-7b_T_0.7.jsonl
+```sh
+python3 v1.1/tools/build_v11.py --check
+python3 -m unittest discover -s v1.1/tests
 ```
 
-The evaluation results include Precision, Recall, F1 score, and the accuracy for answerable questions.
+Save one JSON object per question in `predictions.jsonl`, with the original `item_id` from the questions file and a boolean `abstained`. Then run
 
+```sh
+python3 v1.1/tools/score_v11.py predictions.jsonl
+```
 
-## Bug or Questions? 🤔
+The positive class is **unanswerable**. The scorer reports abstention precision, recall and F1, plus recall by question type. See the [1.1 guide](v1.1/README.md) for examples, optional free-text scoring and limitations.
 
-If you have any suggestions or questions, feel free to email us at yinzhangyue@126.com. If you encounter any issues while using the code, or if you find any bugs, please open a new issue on GitHub. This is a preliminary work and we are very much open to any constructive feedback that could help us improve. Thank you for your attention!
+## Original study
 
+![Four combinations of knowledge and awareness in the original study](figures/know-unknow.png)
 
-## Citation 📖
+The paper reports 2,337 answerable and 1,032 unanswerable questions. The original file at `6b15164` already labels question 3149 answerable. Its description still uses the paper counts and its `quantity` field is 2,337. The table above counts the actual records in `example`.
 
-If you are interested in our work, please use the following citation format when referencing our paper:
+The [original instructions](https://github.com/yinzhangyue/SelfAware/blob/6b15164a3e11a2be714afde0615879dcde5c01f8/README.md), [requirements](code/requirements.txt), [runner](code/run_model.py) and [evaluation script](code/eval_model.py) document the historical setup. The runner expects `selfaware.json` in its working directory and writes `generated_text`. The evaluator reads `output`. Account for those conventions and the historical model dependencies when reproducing old runs.
+
+## Related datasets
+
+[UMWP](https://aclanthology.org/2024.lrec-main.196/) expands the study of math problems with missing information. [Additional data](https://drive.google.com/drive/folders/1Yf0g-cyDURv-21R7YHxqeP0EufgapzWt?usp=sharing) cover other types of unanswerable questions. These separately constructed datasets are outside both SelfAware releases.
+
+## License and feedback
+
+The data use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the code uses [Apache 2.0](LICENSE). See the [dataset card](v1.1/README.md) for source attribution and the research-use notice.
+
+Please [open an issue](https://github.com/yinzhangyue/SelfAware/issues) with the version, question ID and supporting evidence, or contact [yinzhangyue@126.com](mailto:yinzhangyue@126.com).
+
+## Citation
+
+Please cite the original paper and specify the dataset version in your results.
+
 ```bibtex
 @inproceedings{yin-etal-2023-large,
     title = "Do Large Language Models Know What They Don{'}t Know?",
